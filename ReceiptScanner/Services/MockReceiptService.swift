@@ -26,6 +26,29 @@ struct MockReceiptService: ReceiptServiceProtocol {
         }
         return try askOutcome.get()
     }
+    
+    func askReceiptsStream(question: String) -> AsyncThrowingStream<AskStreamEvent, Error> {
+        AsyncThrowingStream { continuation in
+            Task {
+                do {
+                    let response = try await askReceipts(question: question)
+                    continuation.yield(.sources(response.sources))
+
+                    let words = response.answer.split(separator: " ")
+                    for (index, word) in words.enumerated() {
+                        try await Task.sleep(for: .milliseconds(35))
+                        let piece = index == 0 ? String(word) : " \(word)"
+                        continuation.yield(.chunk(piece))
+                    }
+
+                    continuation.yield(.done)
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+        }
+    }
 }
 
 // Reusable sample fixtures for #Preview and @Test

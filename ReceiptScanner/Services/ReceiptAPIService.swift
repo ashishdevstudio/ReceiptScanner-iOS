@@ -28,6 +28,7 @@ nonisolated enum ReceiptAPIError: LocalizedError {
 nonisolated protocol ReceiptServiceProtocol: Sendable {
     func processReceipt(imageData: Data) async throws -> ProcessReceiptResponse
     func askReceipts(question: String) async throws -> AskReceiptsResponse
+    func askReceiptsStream(question: String) -> AsyncThrowingStream<AskStreamEvent, Error>
 }
 
 nonisolated struct ReceiptAPIService: ReceiptServiceProtocol {
@@ -84,5 +85,76 @@ nonisolated struct ReceiptAPIService: ReceiptServiceProtocol {
         }
 
         return try JSONDecoder().decode(ResponseBody.self, from: data)
+    }
+    
+    func askReceiptsStream(question: String) -> AsyncThrowingStream<AskStreamEvent, Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task {
+                do {
+                    let url = baseURL.appendingPathComponent("ask/stream")
+                    var request = URLRequest(url: url)
+                    request.httpMethod = "POST"
+                    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                    request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
+                    request.httpBody = try JSONEncoder().encode(AskReceiptsRequest(question: question))
+
+                    let (bytes, response) = try await session.bytes(for: request)
+
+                    guard let httpResponse = response as? HTTPURLResponse else {
+                        throw ReceiptAPIError.invalidResponse
+                    }
+                    guard (200...299).contains(httpResponse.statusCode) else {
+                        throw ReceiptAPIError.serverError(statusCode: httpResponse.statusCode, message: "Stream request failed")
+                    }
+
+                    let decoder = JSONDecoder()
+                    var currentEvent = ""
+
+                    for try await line in bytes.lines {
+                        if Task.isCancelled { break }
+
+                        if line.hasPrefix("event:") {
+                            currentEvent = line.dropFirst("event:".count).trimmingCharacters(in: .whitespaces)
+                        } else if line.hasPrefix("data:") {
+                            let rawData = line.dropFirst("data:".count).trimmingCharacters(in: .whitespaces)
+                            guard let jsonData = rawData.data(using: .utf8) else { continue }
+
+                            switch currentEvent {
+                            case "sources":
+                                let payload = try decoder.decode(AskStreamSourcesPayload.self, from: jsonData)
+                                continuation.yield(.sources(payload.sources))
+                            case "chunk":
+                                let payload = try decoder.decode(AskStreamChunkPayload.self, from: jsonData)
+                                continuation.yield(.chunk(payload.text))
+                            case "done":
+                                continuation.yield(.done)
+                                continuation.finish()
+                                return
+                            case "error":
+                                let payload = try? decoder.decode(AskStreamErrorPayload.self, from: jsonData)
+                                throw ReceiptAPIError.serverError(
+                                    statusCode: 502,
+                                    message: payload?.error ?? "Streaming error from server"
+                                )
+                            default:
+                                break
+                            }
+                        }
+                    }
+
+                    continuation.finish()
+                } catch {
+                    if !Task.isCancelled {
+                        continuation.finish(throwing: error)
+                    } else {
+                        continuation.finish()
+                    }
+                }
+            }
+
+            continuation.onTermination = { _ in
+                task.cancel()
+            }
+        }
     }
 }

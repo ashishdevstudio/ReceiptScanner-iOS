@@ -64,3 +64,21 @@ nonisolated struct AskReceiptsResponse: Codable, Sendable {
         ]
     )
 }
+
+enum AskStreamEvent: Sendable {
+    case sources([ReceiptSource])
+    case chunk(String)
+    case done
+}
+
+nonisolated struct AskStreamSourcesPayload: Decodable, Sendable {
+    let sources: [ReceiptSource]
+}
+
+nonisolated struct AskStreamChunkPayload: Decodable, Sendable {
+    let text: String
+}
+
+nonisolated struct AskStreamErrorPayload: Decodable, Sendable {
+    let error: String
+}
