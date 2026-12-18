@@ -4,6 +4,12 @@ A native **SwiftUI** iOS client built with **Swift 6 concurrency**, **`@Observab
 
 > **Companion Backend:** [gemini-ts-foundations](https://github.com/ashishdevstudio/gemini-ts-foundations) (TypeScript, Hono, Gemini Vision, RAG & SSE API)
 
+## Demo
+
+<p align="center">
+  <img src="docs/demo.gif" alt="AI Receipt Tracker iOS Demo" width="320" />
+</p>
+
 ---
 
 ## Architecture & Highlights
