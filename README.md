@@ -46,6 +46,14 @@ ReceiptScanner/
 
 ---
 
+## Known Limits
+
+- **Simulator / localhost target:** Connects to `http://localhost:3000` by default; running on a physical device requires pointing `ReceiptAPIService` to your Mac's LAN IP or a deployed backend.
+- **No authentication or local cache:** Receipts and Q&A depend on the running backend with no sign-in flow or offline SwiftData storage.
+- **Single-turn Q&A:** Submitting a new question replaces the previous answer and source list rather than keeping a chat thread.
+
+---
+
 ## Getting Started
 
 ### Prerequisites
