@@ -50,7 +50,7 @@ struct ReceiptScannerViewModelTests {
         
         #expect(viewModel.isLoading == false)
         #expect(viewModel.result == nil)
-        #expect(viewModel.errorMessage == "Server Error (422): Receipt line items exceed total")
+        #expect(viewModel.errorMessage == "Couldn't verify the receipt totals. Try retaking the photo with clearer lighting.")
     }
     
     @Test("Clears previous error when a subsequent retry succeeds")
@@ -148,7 +148,7 @@ struct ReceiptScannerViewModelTests {
         #expect(viewModel.isAsking == false)
         #expect(viewModel.askResponse?.answer == "You spent $154.06 ")
         #expect(viewModel.askResponse?.sources.count == 1)
-        #expect(viewModel.askErrorMessage == "Server Error (502): Stream interrupted")
+        #expect(viewModel.askErrorMessage == "The AI returned an incomplete result. Please try scanning again.")
     }
     
     @Test("retryLastQuestion re-runs the saved question and clears partial text + error")
@@ -165,7 +165,7 @@ struct ReceiptScannerViewModelTests {
         await viewModel.submitQuestion()
         #expect(viewModel.lastSubmittedQuestion == "Total bike cost?")
         #expect(viewModel.askResponse?.answer == "You spent $154.06 ")
-        #expect(viewModel.askErrorMessage == "Server Error (502): Stream interrupted")
+        #expect(viewModel.askErrorMessage == "The AI returned an incomplete result. Please try scanning again.")
         
         // Mutate the input to prove retryLastQuestion uses the saved question
         viewModel.questionText = "unsent draft"
