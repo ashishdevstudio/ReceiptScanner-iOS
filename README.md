@@ -4,11 +4,22 @@ A native **SwiftUI** iOS client built with **Swift 6 concurrency**, **`@Observab
 
 > **Companion Backend:** [gemini-ts-foundations](https://github.com/ashishdevstudio/gemini-ts-foundations) (TypeScript, Hono, Gemini Vision, RAG & SSE API)
 
+---
+
 ## Demo
 
 <p align="center">
   <img src="docs/demo.gif" alt="AI Receipt Tracker iOS Demo" width="320" />
 </p>
+
+---
+
+## Backend Benchmarks & UX Context
+
+Metrics from the companion [gemini-ts-foundations](https://github.com/ashishdevstudio/gemini-ts-foundations#benchmarks) eval suite (`gemini-3.5-flash-lite` primary):
+
+- **Accuracy:** **93.3%** dev (`n = 15`) · **85.7%** frozen held-out (`n = 7`) at **~$0.00013–$0.00014/scan**
+- **Client resilience:** Typical scans finish in ~2–5s with occasional ~10–15s retry spikes, so `ReceiptAPIService` uses `75s` / `30s` / `45s` timeouts (`process` / `ask` / `ask/stream`) and maps backend guardrails (`422`, `502`, `503`) to clear retryable states.
 
 ---
 
