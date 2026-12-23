@@ -1,0 +1,29 @@
+name: iOS Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: xcode-27
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Run Swift Testing suite
+        run: |
+          SIM_ID=$(xcrun simctl list devices available | grep -E "iPhone" | head -n 1 | grep -oE "[A-F0-9-]{36}")
+          echo "Using Simulator ID: $SIM_ID"
+          xcodebuild test \
+            -project ReceiptScanner.xcodeproj \
+            -scheme ReceiptScanner \
+            -destination "platform=iOS Simulator,id=$SIM_ID" \
+            -only-testing:ReceiptScannerTests \
+            CODE_SIGNING_ALLOWED=NO
